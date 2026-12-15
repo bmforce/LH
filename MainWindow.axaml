@@ -1,0 +1,115 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AsuLogHandler.Desktop"
+        xmlns:models="using:AsuLogsHandler.Common"
+        x:Class="AsuLogHandler.Desktop.MainWindow"
+        x:DataType="local:MainWindow"
+        Title="Обработчик логов"
+        Width="1050" Height="640" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Grid x:Name="Workspace" Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Button Content="Выбрать файлы…" Click="ChooseFiles" />
+                <TextBlock x:Name="SelectedFiles" Grid.Column="1" VerticalAlignment="Center"
+                           Text="Файлы не выбраны" TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnDefinitions="400,*" ColumnSpacing="16">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <TextBlock Text="Параметры замены" FontSize="16" FontWeight="SemiBold" />
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            BorderThickness="1" CornerRadius="6">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="12">
+                            <StackPanel Spacing="12">
+                                <ItemsControl ItemsSource="{Binding ReplacementParameterSettings.Options}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ReplacementParameterOption">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <CheckBox x:Name="OptionEnabled" Content="{Binding Name}"
+                                                              IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                                                    <Button Grid.Column="1" Content="Удалить" Click="RemoveReplacementParameterOption"
+                                                            IsVisible="{Binding CanRemove}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="165,*" ColumnSpacing="8"
+                                                      IsVisible="{Binding !Fixed}" IsEnabled="{Binding #OptionEnabled.IsChecked}">
+                                                    <TextBlock Text="Регулярное выражение" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Pattern, Mode=TwoWay}"
+                                                             AutomationProperties.Name="Регулярное выражение" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="165,*" ColumnSpacing="8"
+                                                      IsVisible="{Binding !HideValue}" IsEnabled="{Binding #OptionEnabled.IsChecked}">
+                                                    <TextBlock Text="Заменить на" VerticalAlignment="Center" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Value, Mode=TwoWay}"
+                                                             AutomationProperties.Name="Заменить на" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button HorizontalAlignment="Left" Content="Добавить замену" Click="AddReplacementParameterOption" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="8">
+                    <TextBlock x:Name="ResultHeading" Text="Результат" FontSize="16" FontWeight="SemiBold" />
+                    <TextBox x:Name="Summary" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap"
+                             AcceptsReturn="True" VerticalContentAlignment="Top"
+                             Text="Выберите файлы и включите параметры замены."
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <ListBox x:Name="PreviewList" Grid.Row="1" IsVisible="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:PreviewRow">
+                                <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8">
+                                    <CheckBox IsChecked="{Binding Pair.Enabled, Mode=TwoWay}"
+                                              AutomationProperties.Name="Включить замену" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip.Tip="{Binding FilePath}">
+                                        <TextBlock Text="{Binding FileName}" IsVisible="{Binding ShowFileName}"
+                                                   FontSize="11" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Pair.OldValue}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="2" Text="{Binding Pair.NewValue, Mode=TwoWay}"
+                                             AutomationProperties.Name="Новое значение" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="400,*" ColumnSpacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Предпросмотр" Click="Preview" />
+                    <Button Content="Обработать файлы" Classes="accent" Click="Process" />
+                </StackPanel>
+                <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+        </Grid>
+
+        <Border x:Name="ProgressOverlay" IsVisible="False" Background="#60000000">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20"
+                    CornerRadius="8" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="ProgressMessage" HorizontalAlignment="Center" />
+                    <ProgressBar Width="220" IsIndeterminate="True" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>
